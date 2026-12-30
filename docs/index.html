@@ -105,9 +105,9 @@
           <li>
             <span class="mark" aria-hidden="true"></span>
             <div>
-              <h3>Tkinter desktop GUI</h3>
+              <h3>Full Tkinter desktop GUI</h3>
               <p>
-                <code>StockAnalyzerGUI</code> provides Data Loader and Data View tabs: multi-file select, format settings, date range and ticker balancing, pagination, search, virtual scrolling, filter builder, export, and stats.
+                Launch with <code>python3 data_module_shared.py --task=gui</code>. <code>StockAnalyzerGUI</code> provides Data Loader and Data View tabs: multi-file select, format settings, date range and ticker balancing, pagination, search, virtual scrolling, filter builder, export, and stats. <code>data_module.py --task=gui</code> opens an older, simpler GUI without virtual scrolling or the filter builder.
               </p>
             </div>
           </li>
@@ -125,7 +125,7 @@
             <div>
               <h3>Docker + X11 helpers</h3>
               <p>
-                <code>Dockerfile</code> and <code>run_gui*.bash</code> / <code>run_cli_arm.bash</code> scripts package dependencies and help launch the GUI via X11 on macOS hosts.
+                Build a local image with <code>build_arm.bash</code> / <code>build_x86.bash</code>, then <code>run_gui.bash</code> launches <code>data_module_shared.py</code> over X11 on macOS. Those build scripts run <code>docker system prune</code> before building.
               </p>
             </div>
           </li>
@@ -162,7 +162,7 @@
           <li>
             <h3>Inspect</h3>
             <p>
-              The Data View tab paginates results, searches and filters, supports virtual scrolling for large sets, and exports the current page or all rows.
+              The Data View tab (full GUI) paginates results, searches and filters, and supports virtual scrolling. Export Current / Export All both write currently visible TreeView rows; the dialog offers CSV, Excel (<code>.xlsx</code>), JSON, and Parquet.
             </p>
           </li>
         </ol>
@@ -174,7 +174,7 @@
         <p class="kicker">Supported inputs &amp; outputs</p>
         <h2>Formats wired in <code>data_module.py</code>.</h2>
         <p class="section-lead">
-          Lists below match the loader/saver maps. CSV, JSON, Parquet, Feather, and DuckDB round-trips were exercised with pandas / pyarrow / duckdb. TXT load expects Stooq column names. Keras requires TensorFlow.
+          Lists below match the loader/saver maps. CSV, JSON, Parquet, Feather, and DuckDB round-trips were exercised with pandas / pyarrow / duckdb. TXT load expects Stooq column names. TensorFlow is required at import time for the main modules (and for Keras <code>.h5</code> I/O).
         </p>
         <div class="format-cols">
           <div class="format-block">
@@ -211,7 +211,7 @@
           </div>
         </div>
         <p class="format-note">
-          CLI task flags <code>load</code>, <code>convert</code>, and <code>preprocess</code> exist on <code>data_module.py</code> but are currently stubs; use the GUI or call the loader APIs directly for real conversion work. <code>main_cli.py</code> processes Stooq TXT files from <code>data/stooq_import/</code>.
+          CLI task flags <code>load</code>, <code>convert</code>, and <code>preprocess</code> exist on <code>data_module.py</code> / <code>data_module_shared.py</code> but are currently stubs; use the GUI or call the loader APIs directly for real conversion work. <code>main_cli.py</code> processes Stooq TXT files from <code>data/stooq_import/</code>.
         </p>
       </div>
     </section>
@@ -221,26 +221,32 @@
         <p class="kicker">Quick start</p>
         <h2>Install dependencies, then launch.</h2>
         <p class="section-lead">
-          Requires Python 3 and Tk (system <code>python3-tk</code> on Linux). TensorFlow is optional unless you use Keras <code>.h5</code> paths.
+          Requires Python 3, Tk (system <code>python3-tk</code> on Linux), and TensorFlow — the main modules import TensorFlow at load time.
         </p>
         <div class="commands">
-          <pre class="command"><code><span class="cmt"># Install core stack</span>
-pip install pandas numpy duckdb pyarrow polars sqlalchemy scikit-learn
+          <pre class="command"><code><span class="cmt"># Required stack (TensorFlow is not optional)</span>
+pip install pandas numpy duckdb pyarrow polars sqlalchemy scikit-learn tensorflow
 
-<span class="cmt"># Launch GUI (data_module.py is a file, not a package)</span>
+<span class="cmt"># Full GUI (recommended)</span>
+python3 data_module_shared.py --task=gui
+
+<span class="cmt"># Older, simpler GUI</span>
 python3 data_module.py --task=gui
 
-<span class="cmt"># Alternate GUI entry points</span>
+<span class="cmt"># Alternate entries</span>
 python3 main.py
 python3 main_refactored.py
 
 <span class="cmt"># Stooq TXT CLI helper (reads data/stooq_import/*.txt)</span>
 python3 main_cli.py</code></pre>
-          <pre class="command"><code><span class="cmt"># Docker GUI helper (macOS XQuartz + Docker)</span>
+          <pre class="command"><code><span class="cmt"># Build image first (WARNING: runs `docker system prune`)</span>
+./build_arm.bash    <span class="cmt"># or ./build_x86.bash</span>
+
+<span class="cmt"># Then Docker GUI helper (macOS XQuartz; needs prebuilt redline_arm / redline_x86)</span>
 ./run_gui.bash</code></pre>
         </div>
         <p class="quick-note">
-          Use <code>python3 data_module.py --task=…</code>, not <code>python3 -m data_module</code>—there is no package or <code>__main__.py</code>.
+          Prefer <code>python3 data_module_shared.py --task=gui</code> for the full GUI. <code>python3 -m data_module</code> also works when the repo root is on the module path; the file form is the documented invocation.
           Config defaults: <code>data_config.ini</code>.
         </p>
         <div class="hero-actions" style="margin-top: 1.5rem;">
