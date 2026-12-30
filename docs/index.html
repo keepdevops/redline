@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>REDLINE — Financial data conversion for ML workflows</title>
-  <meta name="description" content="REDLINE converts Stooq-style market data and related formats with a Tkinter GUI, DuckDB storage, and file converters. By Bret Kuhne, Coficube LLC." />
+  <meta name="description" content="REDLINE converts Stooq-style market data and related formats with a Tkinter GUI and file converters. By Bret Kuhne, Coficube LLC." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@400;550;650;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
@@ -57,7 +57,7 @@
         </div>
         <h1>Convert market data into analysis-ready formats.</h1>
         <p class="lede">
-          Load Stooq-style series, clean them to an OHLCV schema, store in DuckDB, and export across common file formats—with a Tkinter desktop GUI.
+          Load Stooq-style series, normalize them toward an OHLCV schema, and export across common file formats—with a Tkinter desktop GUI.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#quickstart">Quick start</a>
@@ -96,9 +96,9 @@
           <li>
             <span class="mark" aria-hidden="true"></span>
             <div>
-              <h3>DuckDB shared store</h3>
+              <h3>DuckDB as a format (not a GUI store)</h3>
               <p>
-                Configuration in <code>data_config.ini</code> points at a DuckDB path used as the primary shared table store for loaded data.
+                DuckDB is a load/save format and a temporary file for merges of more than 50 inputs. <code>data_config.ini</code> defines <code>db_path</code>, and <code>save_to_shared</code> / <code>write_shared_data</code> can write it, but the GUI never calls those methods.
               </p>
             </div>
           </li>
@@ -107,7 +107,7 @@
             <div>
               <h3>Full Tkinter desktop GUI</h3>
               <p>
-                Launch with <code>python3 data_module_shared.py --task=gui</code>. <code>StockAnalyzerGUI</code> provides Data Loader and Data View tabs: multi-file select, format settings, date range and ticker balancing, pagination, search, virtual scrolling, filter builder, export, and stats. <code>data_module.py --task=gui</code> opens an older, simpler GUI without virtual scrolling or the filter builder.
+                Launch with <code>python3 data_module_shared.py --task=gui</code>. Data Loader and Data View cover multi-file select, format settings, date range and ticker balancing, pagination, search, export, and stats. Preview/Preprocess use the format-aware loader; Merge/Consolidate reads inputs with <code>pd.read_csv</code>. Virtual scrolling and the filter builder have the limits noted under How it works. <code>data_module.py --task=gui</code> is the older, simpler GUI.
               </p>
             </div>
           </li>
@@ -125,7 +125,7 @@
             <div>
               <h3>Docker + X11 helpers</h3>
               <p>
-                Build a local image with <code>build_arm.bash</code> / <code>build_x86.bash</code>, then <code>run_gui.bash</code> launches <code>data_module_shared.py</code> over X11 on macOS. Those build scripts run <code>docker system prune</code> before building.
+                Build a local image with <code>build_arm.bash</code> / <code>build_x86.bash</code>, then <code>run_gui.bash</code> launches <code>data_module_shared.py</code> over X11 on macOS (XQuartz required for that path only—not for native local GUI). Those build scripts run <code>docker system prune</code> before building.
               </p>
             </div>
           </li>
@@ -136,33 +136,33 @@
     <section class="section section-alt" id="how">
       <div class="wrap">
         <p class="kicker">How it works</p>
-        <h2>Load → clean → store or export.</h2>
+        <h2>Load → process → export.</h2>
         <p class="section-lead">
-          The GUI and loaders share the same core path: detect or choose a format, load into a DataFrame, optionally clean and balance, then write to DuckDB or another output format.
+          Preview and Preprocess use the format-aware loader. Merge/Consolidate is a separate path that always starts with <code>pd.read_csv</code>, then optional date filter / ticker balance / duplicate drop, then <code>save_file_by_type</code>.
         </p>
         <ol class="steps">
           <li>
             <h3>Load</h3>
             <p>
-              Point at files in the Data Loader tab or call <code>load_file_by_type</code>. Format is taken from the extension via <code>EXT_TO_FORMAT</code>, or chosen in the UI. Stooq <code>.txt</code> files are standardized to the OHLCV schema.
+              Preview File / Preprocess File (and direct API calls) use <code>load_file_by_type</code> with <code>EXT_TO_FORMAT</code>. Stooq <code>.txt</code> files are standardized to the OHLCV schema. Merge/Consolidate instead reads every selected file with <code>pd.read_csv</code> (both the small-batch and &gt;50-file lazy paths).
             </p>
           </li>
           <li>
             <h3>Process</h3>
             <p>
-              Cleaning selects schema columns, coerces numerics, converts timestamps, can drop duplicates, filter by date range, and balance records per ticker before save.
+              On merge, the GUI can filter by date, balance records per ticker, drop duplicates, and optionally drop missing-value rows. It does not run <code>clean_and_select_columns</code> (that helper is only used by the unused shared-store writers).
             </p>
           </li>
           <li>
-            <h3>Store or export</h3>
+            <h3>Export</h3>
             <p>
-              Persist to DuckDB (<code>tickers_data</code>) or export with <code>save_file_by_type</code> to CSV, JSON, Parquet, Feather, DuckDB, Keras <code>.h5</code>, or NumPy <code>.npz</code>.
+              Merge saves through <code>save_file_by_type</code> to the chosen output format (CSV, JSON, Parquet, Feather, DuckDB, Keras <code>.h5</code>, NPZ, and related keys). The configured shared DuckDB store is not written by the GUI.
             </p>
           </li>
           <li>
             <h3>Inspect</h3>
             <p>
-              The Data View tab (full GUI) paginates results, searches and filters, and supports virtual scrolling. Export Current / Export All both write currently visible TreeView rows; the dialog offers CSV, Excel (<code>.xlsx</code>), JSON, and Parquet.
+              Data View paginates, searches, and can open an advanced filter builder that works only on <code>.duckdb</code> files. A Virtual Scrolling button swaps the tree widget but never attaches a data source in normal GUI use. Export Current / Export All write currently visible rows; the dialog offers CSV, Excel (<code>.xlsx</code>, needs <code>openpyxl</code>), JSON, and Parquet.
             </p>
           </li>
         </ol>
@@ -211,7 +211,7 @@
           </div>
         </div>
         <p class="format-note">
-          CLI task flags <code>load</code>, <code>convert</code>, and <code>preprocess</code> exist on <code>data_module.py</code> / <code>data_module_shared.py</code> but are currently stubs; use the GUI or call the loader APIs directly for real conversion work. <code>main_cli.py</code> processes Stooq TXT files from <code>data/stooq_import/</code>.
+          CLI task flags <code>load</code>, <code>convert</code>, and <code>preprocess</code> exist on <code>data_module.py</code> / <code>data_module_shared.py</code> but are currently stubs; use the GUI or call the loader APIs directly for real conversion work. <code>main_cli.py</code> processes Stooq TXT files from <code>data/stooq_import/</code>. <code>web_gui.py</code> shells into the <code>redline_arm</code> image with <code>data_module.py --task=load</code> (that stub).
         </p>
       </div>
     </section>
@@ -221,13 +221,13 @@
         <p class="kicker">Quick start</p>
         <h2>Install dependencies, then launch.</h2>
         <p class="section-lead">
-          Requires Python 3, Tk (system <code>python3-tk</code> on Linux), and TensorFlow — the main modules import TensorFlow at load time.
+          Requires Python 3, Tk (system <code>python3-tk</code> on Linux), and TensorFlow — the main modules import TensorFlow at load time. Add <code>openpyxl</code> for Excel export. Native GUI runs do not need XQuartz.
         </p>
         <div class="commands">
-          <pre class="command"><code><span class="cmt"># Required stack (TensorFlow is not optional)</span>
-pip install pandas numpy duckdb pyarrow polars sqlalchemy scikit-learn tensorflow
+          <pre class="command"><code><span class="cmt"># Required stack (TensorFlow is not optional; openpyxl for .xlsx export)</span>
+pip install pandas numpy duckdb pyarrow polars sqlalchemy scikit-learn tensorflow openpyxl
 
-<span class="cmt"># Full GUI (recommended)</span>
+<span class="cmt"># Full GUI (recommended; native — no XQuartz)</span>
 python3 data_module_shared.py --task=gui
 
 <span class="cmt"># Older, simpler GUI</span>
@@ -242,12 +242,12 @@ python3 main_cli.py</code></pre>
           <pre class="command"><code><span class="cmt"># Build image first (WARNING: runs `docker system prune`)</span>
 ./build_arm.bash    <span class="cmt"># or ./build_x86.bash</span>
 
-<span class="cmt"># Then Docker GUI helper (macOS XQuartz; needs prebuilt redline_arm / redline_x86)</span>
+<span class="cmt"># Docker GUI helper only (macOS XQuartz + prebuilt redline_arm / redline_x86)</span>
 ./run_gui.bash</code></pre>
         </div>
         <p class="quick-note">
           Prefer <code>python3 data_module_shared.py --task=gui</code> for the full GUI. <code>python3 -m data_module</code> also works when the repo root is on the module path; the file form is the documented invocation.
-          Config defaults: <code>data_config.ini</code>.
+          Config defaults: <code>data_config.ini</code>. XQuartz is only for the Docker X11 helpers, not native launches.
         </p>
         <div class="hero-actions" style="margin-top: 1.5rem;">
           <a class="btn btn-outline" href="https://github.com/keepdevops/redline">Open the repository</a>
