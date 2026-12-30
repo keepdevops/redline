@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>REDLINE — Financial data conversion for ML workflows</title>
+  <meta name="description" content="REDLINE converts Stooq-style market data and related formats with a Tkinter GUI, DuckDB storage, and file converters. By Bret Kuhne, Coficube LLC." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@400;550;650;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="brand" href="#top" aria-label="REDLINE home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        REDLINE
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#formats">Formats</a>
+        <a href="#quickstart">Quick start</a>
+        <a href="https://github.com/keepdevops/redline">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="hero" id="top">
+      <div class="hero-plane" aria-hidden="true">
+        <div class="hero-chart">
+          <svg viewBox="0 0 560 420" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stylized price chart">
+            <defs>
+              <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c41e2a" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#c41e2a" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <rect x="24" y="24" width="512" height="372" rx="18" stroke="rgba(246,239,233,0.12)" />
+            <path d="M48 300 C110 290, 140 220, 190 240 C240 260, 270 180, 320 170 C370 160, 400 210, 450 150 C490 110, 510 90, 528 80 L528 360 L48 360 Z" fill="url(#area)" />
+            <path class="price-path" d="M48 300 C110 290, 140 220, 190 240 C240 260, 270 180, 320 170 C370 160, 400 210, 450 150 C490 110, 510 90, 528 80" stroke="#c41e2a" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="48" y1="80" x2="528" y2="80" stroke="rgba(246,239,233,0.08)" />
+            <line x1="48" y1="170" x2="528" y2="170" stroke="rgba(246,239,233,0.08)" />
+            <line x1="48" y1="260" x2="528" y2="260" stroke="rgba(246,239,233,0.08)" />
+            <circle cx="528" cy="80" r="6" fill="#e8a317" />
+          </svg>
+        </div>
+      </div>
+      <div class="wrap hero-inner">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>REDLINE</span>
+        </div>
+        <h1>Convert market data into analysis-ready formats.</h1>
+        <p class="lede">
+          Load Stooq-style series, clean them to an OHLCV schema, store in DuckDB, and export across common file formats—with a Tkinter desktop GUI.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#quickstart">Quick start</a>
+          <a class="btn btn-ghost" href="https://github.com/keepdevops/redline">View on GitHub</a>
+        </div>
+        <p class="owner-line">By <strong>Bret Kuhne, Coficube LLC</strong> · Apache-2.0 · Original REDLINE (superseded by CofiDataLens)</p>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <p class="kicker">Key features</p>
+        <h2>Built for conversion and inspection.</h2>
+        <p class="section-lead">
+          Every item below maps to code in this repository—primarily <code>data_module.py</code> / <code>data_module_shared.py</code>, the refactored GUI modules, and the Docker runners.
+        </p>
+        <ul class="feature-list">
+          <li>
+            <span class="mark" aria-hidden="true"></span>
+            <div>
+              <h3>Format conversion</h3>
+              <p>
+                <code>DataLoader.load_file_by_type</code> and <code>save_file_by_type</code> convert between the formats listed below. Extension maps live in <code>EXT_TO_FORMAT</code> and <code>FORMAT_DIALOG_INFO</code>.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="mark" aria-hidden="true"></span>
+            <div>
+              <h3>Stooq TXT normalization</h3>
+              <p>
+                TXT loaders standardize Stooq columns into <code>ticker</code>, <code>timestamp</code>, OHLCV, <code>openint</code>, and <code>format</code> for downstream use.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="mark" aria-hidden="true"></span>
+            <div>
+              <h3>DuckDB shared store</h3>
+              <p>
+                Configuration in <code>data_config.ini</code> points at a DuckDB path used as the primary shared table store for loaded data.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="mark" aria-hidden="true"></span>
+            <div>
+              <h3>Tkinter desktop GUI</h3>
+              <p>
+                <code>StockAnalyzerGUI</code> provides Data Loader and Data View tabs: multi-file select, format settings, date range and ticker balancing, pagination, search, virtual scrolling, filter builder, export, and stats.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="mark" aria-hidden="true"></span>
+            <div>
+              <h3>Background processing</h3>
+              <p>
+                Long file operations run on worker threads with progress updates so the UI stays responsive during batch work.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="mark" aria-hidden="true"></span>
+            <div>
+              <h3>Docker + X11 helpers</h3>
+              <p>
+                <code>Dockerfile</code> and <code>run_gui*.bash</code> / <code>run_cli_arm.bash</code> scripts package dependencies and help launch the GUI via X11 on macOS hosts.
+              </p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="how">
+      <div class="wrap">
+        <p class="kicker">How it works</p>
+        <h2>Load → clean → store or export.</h2>
+        <p class="section-lead">
+          The GUI and loaders share the same core path: detect or choose a format, load into a DataFrame, optionally clean and balance, then write to DuckDB or another output format.
+        </p>
+        <ol class="steps">
+          <li>
+            <h3>Load</h3>
+            <p>
+              Point at files in the Data Loader tab or call <code>load_file_by_type</code>. Format is taken from the extension via <code>EXT_TO_FORMAT</code>, or chosen in the UI. Stooq <code>.txt</code> files are standardized to the OHLCV schema.
+            </p>
+          </li>
+          <li>
+            <h3>Process</h3>
+            <p>
+              Cleaning selects schema columns, coerces numerics, converts timestamps, can drop duplicates, filter by date range, and balance records per ticker before save.
+            </p>
+          </li>
+          <li>
+            <h3>Store or export</h3>
+            <p>
+              Persist to DuckDB (<code>tickers_data</code>) or export with <code>save_file_by_type</code> to CSV, JSON, Parquet, Feather, DuckDB, Keras <code>.h5</code>, or NumPy <code>.npz</code>.
+            </p>
+          </li>
+          <li>
+            <h3>Inspect</h3>
+            <p>
+              The Data View tab paginates results, searches and filters, supports virtual scrolling for large sets, and exports the current page or all rows.
+            </p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="formats">
+      <div class="wrap">
+        <p class="kicker">Supported inputs &amp; outputs</p>
+        <h2>Formats wired in <code>data_module.py</code>.</h2>
+        <p class="section-lead">
+          Lists below match the loader/saver maps. CSV, JSON, Parquet, Feather, and DuckDB round-trips were exercised with pandas / pyarrow / duckdb. TXT load expects Stooq column names. Keras requires TensorFlow.
+        </p>
+        <div class="format-cols">
+          <div class="format-block">
+            <h3>Inputs (load)</h3>
+            <ul class="format-tags">
+              <li>csv</li>
+              <li>txt (Stooq)</li>
+              <li>json</li>
+              <li>duckdb</li>
+              <li>parquet</li>
+              <li>feather</li>
+              <li>keras (.h5)</li>
+            </ul>
+            <p class="format-note">
+              File dialogs also list <code>.npz</code>, but NPZ is not in <code>EXT_TO_FORMAT</code> and is not loaded by <code>load_file_by_type</code>.
+            </p>
+          </div>
+          <div class="format-block">
+            <h3>Outputs (save)</h3>
+            <ul class="format-tags">
+              <li>csv</li>
+              <li>txt</li>
+              <li>json</li>
+              <li>feather</li>
+              <li>parquet</li>
+              <li>duckdb</li>
+              <li>keras (.h5)</li>
+              <li>npz</li>
+              <li>polars → parquet</li>
+            </ul>
+            <p class="format-note">
+              Pickle and tabular HDF5 are not implemented. Keras <code>.h5</code> is model I/O, not a general HDF5 table writer.
+            </p>
+          </div>
+        </div>
+        <p class="format-note">
+          CLI task flags <code>load</code>, <code>convert</code>, and <code>preprocess</code> exist on <code>data_module.py</code> but are currently stubs; use the GUI or call the loader APIs directly for real conversion work. <code>main_cli.py</code> processes Stooq TXT files from <code>data/stooq_import/</code>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="quickstart">
+      <div class="wrap">
+        <p class="kicker">Quick start</p>
+        <h2>Install dependencies, then launch.</h2>
+        <p class="section-lead">
+          Requires Python 3 and Tk (system <code>python3-tk</code> on Linux). TensorFlow is optional unless you use Keras <code>.h5</code> paths.
+        </p>
+        <div class="commands">
+          <pre class="command"><code><span class="cmt"># Install core stack</span>
+pip install pandas numpy duckdb pyarrow polars sqlalchemy scikit-learn
+
+<span class="cmt"># Launch GUI (data_module.py is a file, not a package)</span>
+python3 data_module.py --task=gui
+
+<span class="cmt"># Alternate GUI entry points</span>
+python3 main.py
+python3 main_refactored.py
+
+<span class="cmt"># Stooq TXT CLI helper (reads data/stooq_import/*.txt)</span>
+python3 main_cli.py</code></pre>
+          <pre class="command"><code><span class="cmt"># Docker GUI helper (macOS XQuartz + Docker)</span>
+./run_gui.bash</code></pre>
+        </div>
+        <p class="quick-note">
+          Use <code>python3 data_module.py --task=…</code>, not <code>python3 -m data_module</code>—there is no package or <code>__main__.py</code>.
+          Config defaults: <code>data_config.ini</code>.
+        </p>
+        <div class="hero-actions" style="margin-top: 1.5rem;">
+          <a class="btn btn-outline" href="https://github.com/keepdevops/redline">Open the repository</a>
+          <a class="btn btn-outline" href="https://github.com/keepdevops/redline/blob/main/README.md">Read the README</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="footer-brand" href="#top">
+            <span class="brand-mark" aria-hidden="true"></span>
+            REDLINE
+          </a>
+          <p>
+            Financial data conversion for Stooq-style and related formats. Owned by Bret Kuhne, Coficube LLC. This is the original REDLINE; it has been superseded by CofiDataLens.
+          </p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="https://github.com/keepdevops/redline">GitHub repo</a></li>
+          <li><a href="https://keepdevops.github.io/cofiswarm-desktop/">Cofiswarm Desktop</a></li>
+          <li><a href="https://github.com/keepdevops/redline/blob/main/LICENSE">Apache-2.0</a></li>
+        </ul>
+      </div>
+      <p class="legal">© 2026 Bret Kuhne, Coficube LLC. Part of the Coficube ecosystem.</p>
+    </div>
+  </footer>
+</body>
+</html>

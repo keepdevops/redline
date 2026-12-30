@@ -1,325 +1,141 @@
-# REDLINE - Financial Data Conversion & Management Tool
+# REDLINE
 
-REDLINE is a powerful **data conversion tool** that transforms financial market data files (especially Stooq format) into machine learning-ready formats with a user-friendly GUI interface.
+Financial market data conversion and management tool for Stooq-style OHLCV files and related tabular formats. Owned by **Bret Kuhne, Coficube LLC**.
 
-## 🎯 **Core Purpose**
-REDLINE specializes in converting, cleaning, and managing financial market data for machine learning and data analysis workflows. It provides both GUI and command-line interfaces for processing large datasets efficiently.
+> This repository is the original REDLINE. It has been superseded by CofiDataLens (private). Product page: [keepdevops.github.io/redline](https://keepdevops.github.io/redline/)
 
-## 📁 **Supported File Formats**
+REDLINE loads market data (especially Stooq `.txt`), cleans and normalizes it to a fixed OHLCV schema, stores it in DuckDB, converts between supported file formats, and exposes a Tkinter GUI for browsing and exporting. A thin CLI and Docker helpers are included.
 
-### **Input Formats**
-- **CSV** (.csv) - Comma-separated values
-- **TXT** (.txt) - Text files (including Stooq format)
-- **JSON** (.json) - JavaScript Object Notation
-- **DuckDB** (.duckdb) - Embedded analytical database
-- **Parquet** (.parquet) - Columnar storage format
-- **Feather** (.feather) - Fast binary format
-- **Keras** (.h5) - TensorFlow/Keras model files
-- **NumPy** (.npz) - NumPy compressed arrays
+## What it does
 
-### **Output Formats**
-- **CSV** - Standard comma-separated values
-- **JSON** - JavaScript Object Notation
-- **DuckDB** - Embedded analytical database
-- **Parquet** - Columnar storage format
-- **Feather** - Fast binary format
-- **HDF5** - Hierarchical Data Format
-- **Pickle** - Python serialization format
+- **Load** CSV, TXT (Stooq), JSON, DuckDB, Parquet, Feather, and Keras `.h5` model files via `DataLoader.load_file_by_type` / `EXT_TO_FORMAT` in `data_module.py` (and the shared copy in `data_module_shared.py`).
+- **Save / convert** to CSV, TXT, JSON, Feather, Parquet, DuckDB, Keras `.h5`, NumPy `.npz` (`tensorflow` save type), and Polars-written Parquet via `save_file_by_type`.
+- **Normalize Stooq TXT** into schema columns: `ticker`, `timestamp`, `open`, `high`, `low`, `close`, `vol`, `openint`, `format`.
+- **GUI** (`StockAnalyzerGUI`): Data Loader and Data View tabs — multi-file select, format settings, date range and ticker balancing, preview / preprocess / merge / analyze, paginated TreeView, search, virtual scrolling, SQL-like filter builder, export, stats, and clipboard helpers.
+- **DuckDB** as the primary shared store (`data_config.ini` → `db_path`).
+- **Optional Keras / NumPy hooks** for model load and array export (requires TensorFlow / NumPy).
 
-## 🖥️ **GUI Interface Features**
+## Supported formats
 
-### **Main Application Window**
-- **1200x800 minimum window size**
-- **Main toolbar** with quick access buttons
-- **Tabbed interface** for organized workflow
-- **Performance monitoring** with real-time memory usage
+Verified against `DataLoader.EXT_TO_FORMAT`, `FORMAT_DIALOG_INFO`, `load_file_by_type`, and `save_file_by_type` in `data_module.py`. Round-trip save→load was exercised for CSV, JSON, Parquet, Feather, and DuckDB (pandas / pyarrow / duckdb installed). TXT load expects Stooq column names (`<DATE>`, `<OPEN>`, …). Keras and full TensorFlow were not run in that check.
 
-### **Data Loader Tab**
-- **File Selection**
-  - Browse and select multiple files
-  - Select All/Deselect All functionality
-  - File format auto-detection
-  - Selection counter display
+### Inputs (extension → loader)
 
-- **Format Configuration**
-  - Input format selection (CSV, TXT, JSON, DuckDB, etc.)
-  - Output format selection
-  - Date range filtering (start/end dates)
-  - Data balancing options (target/minimum records per ticker)
+| Extension | Format key | Notes |
+|-----------|------------|--------|
+| `.csv` | `csv` | `pd.read_csv` |
+| `.txt` | `txt` | Tab/comma CSV + Stooq column standardization |
+| `.json` | `json` | JSON Lines, then plain JSON fallback |
+| `.duckdb` | `duckdb` | First table, `LIMIT 100` on load-by-type |
+| `.parquet` | `parquet` | |
+| `.feather` | `feather` | |
+| `.h5` | `keras` | `tf.keras.models.load_model` (model file, not tabular HDF5) |
 
-- **Data Processing Actions**
-  - **Preview File** - View file contents before processing
-  - **Preprocess File** - Clean and normalize data
-  - **Merge/Consolidate Files** - Combine multiple files
-  - **Analyze Selected** - Analyze file structure and content
+`FORMAT_DIALOG_INFO` also lists `.npz` (`tensorflow`) for file dialogs. There is **no** `.npz` entry in `EXT_TO_FORMAT`, and `load_file_by_type` does not load NPZ.
 
-- **Progress Tracking**
-  - Progress bar for batch operations
-  - Background processing with threading
-  - Real-time status updates
+### Outputs (`save_file_by_type`)
 
-### **Data View Tab**
-- **File Browser**
-  - Hierarchical file listing
-  - Multiple file selection
-  - File status indicators
-  - Refresh functionality
+| Format key | Typical extension | Notes |
+|------------|-------------------|--------|
+| `csv` | `.csv` | |
+| `txt` | `.txt` | Tab-separated |
+| `json` | `.json` | Records, lines=True |
+| `feather` | `.feather` | |
+| `parquet` | `.parquet` | |
+| `duckdb` | `.duckdb` | Table `tickers_data` |
+| `keras` | `.h5` | Builds and saves a small Sequential model shaped by column count |
+| `tensorflow` | `.npz` | `np.savez` of the frame values |
+| `polars` | `.parquet` | Writes Parquet via Polars |
 
-- **Data Viewer**
-  - **TreeView display** with sortable columns
-  - **Pagination controls** (50, 100, 200, 500, 1000 rows per page)
-  - **Ticker navigation** (Previous/Next ticker buttons)
-  - **Global search** with case-sensitive option
-  - **Column filtering** for each data column
+**Not supported** (despite older README claims): Pickle and tabular HDF5 export. Keras `.h5` is model I/O, not a general HDF5 table writer.
 
-- **Advanced Features**
-  - **Virtual Scrolling** for large datasets (10M+ rows)
-  - **Advanced Filtering** with SQL-like query builder
-  - **Memory optimization** with automatic garbage collection
-  - **Performance monitoring** with real-time memory usage
+## Entry points
 
-- **Data Management**
-  - **Export data** (current page or all data)
-  - **Remove files** from storage
-  - **Show statistics** for data analysis
-  - **Copy data** to clipboard
+| Entry | Role |
+|-------|------|
+| `python3 data_module.py` | Argparse `--task` (`gui` default, also `load` / `convert` / `preprocess`). **`gui` launches the Tkinter app.** `load`, `convert`, and `preprocess` currently only log completion (stubs). |
+| `python3 main.py` | GUI via `StockAnalyzerGUI` from `data_module_shared` |
+| `python3 main_refactored.py` | GUI via modular `gui_main` / `data_loader` stack (also the Docker `CMD`) |
+| `python3 main_cli.py` | Non-GUI Stooq pass: loads up to 5 `*.txt` from `data/stooq_import/` |
+| `python3 web_gui.py` | Simple local HTTP status/process UI |
+| `./run_gui.bash` (and ARM variants) | Docker + X11 helpers for macOS |
 
-## 🔧 **Data Processing Capabilities**
+`data_module.py` is a **single file**, not a package. There is no `__main__.py`. Use:
 
-### **Data Validation**
-- **Schema validation** for required columns
-- **Stooq format detection** and parsing
-- **Data type validation** and conversion
-- **Missing value handling**
-
-### **Data Cleaning**
-- **Column standardization** (OHLCV format)
-- **Numeric data cleaning** (remove arrays/lists)
-- **Timestamp conversion** to datetime format
-- **Duplicate removal** with statistics
-
-### **Data Balancing**
-- **Ticker distribution analysis**
-- **Automatic record balancing** per ticker
-- **Minimum record requirements**
-- **Data quality indicators**
-
-### **Format Conversion**
-- **Cross-format conversion** (any input to any output)
-- **Batch processing** of multiple files
-- **Schema preservation** during conversion
-- **Metadata handling**
-
-## 🚀 **Performance Features**
-
-### **Memory Optimization**
-- **Virtual scrolling** - Only loads visible data
-- **Lazy loading** - Loads data on demand
-- **Intelligent caching** - Caches frequently accessed data
-- **Memory monitoring** - Real-time RAM usage display
-- **Automatic garbage collection**
-
-### **Large Dataset Handling**
-- **10M+ row support** with virtual scrolling
-- **Database-backed storage** (DuckDB)
-- **Efficient pagination** for large datasets
-- **Background processing** to prevent UI freezing
-
-### **Advanced Filtering**
-- **SQL-like query builder** with visual interface
-- **Multiple operators**: equals, contains, greater_than, between, in, is_null, etc.
-- **Complex conditions** with AND/OR logic
-- **Query saving/loading** for reuse
-- **Real-time filtering** results
-
-## 📊 **Data Analysis Features**
-
-### **Statistical Analysis**
-- **Data distribution analysis**
-- **Ticker record counts**
-- **Date range coverage**
-- **Missing value statistics**
-- **Data quality metrics**
-
-### **File Analysis**
-- **Stooq format analysis** with detailed reporting
-- **Timestamp analysis** for data continuity
-- **Format detection** and validation
-- **File size and structure reporting**
-
-### **Keras Model Support**
-- **Model loading** and validation
-- **Model statistics** display
-- **Input/output shape analysis**
-- **Layer information** extraction
-
-## 🛠️ **Technical Features**
-
-### **Multi-threading**
-- **Background processing** for file operations
-- **UI responsiveness** during long operations
-- **Thread-safe updates** to GUI components
-- **Progress tracking** across threads
-
-### **Error Handling**
-- **Enhanced error messages** with suggestions
-- **File validation** before processing
-- **Graceful failure** handling
-- **Error logging** with detailed information
-
-### **Configuration Management**
-- **INI file configuration** (data_config.ini)
-- **Database path configuration**
-- **Format-specific settings**
-- **User preferences** storage
-
-### **Logging and Monitoring**
-- **Comprehensive logging** (redline.log)
-- **Performance monitoring**
-- **Memory usage tracking**
-- **Operation statistics**
-
-## 📚 **Documentation and Help**
-
-### **Built-in Help**
-- **Context-sensitive help** for each tab
-- **User manual** with detailed instructions
-- **Tooltips** for buttons and controls
-- **Error suggestions** and troubleshooting
-
-### **Manual Content**
-- **Data Loader manual** - Step-by-step file processing
-- **Data View manual** - Navigation and analysis features
-- **Troubleshooting guide** - Common issues and solutions
-- **Best practices** for data processing
-
-## 🔌 **Integration Capabilities**
-
-### **Database Integration**
-- **DuckDB** as primary storage engine
-- **SQL query support** for data retrieval
-- **Table management** and optimization
-- **Connection pooling** for performance
-
-### **Machine Learning Integration**
-- **TensorFlow/Keras** model support
-- **Data preprocessing** for ML pipelines
-- **Format conversion** for ML frameworks
-- **Batch processing** for training data
-
-### **External Data Sources** (Planned/Partially Implemented)
-- **YFinance** - Yahoo Finance data download
-- **Tiingo** - Financial data API integration
-- **Enhanced Stooq** - Improved Stooq format support
-
-## 🎨 **User Experience Features**
-
-### **Keyboard Shortcuts**
-- **Search focus** (Ctrl+F)
-- **Select all** (Ctrl+A)
-- **Copy selection** (Ctrl+C)
-- **Refresh data** (F5)
-
-### **Visual Feedback**
-- **Progress indicators** for long operations
-- **Status messages** for user actions
-- **Color-coded** file status indicators
-- **Responsive UI** with loading states
-
-### **Accessibility**
-- **High contrast** text and backgrounds
-- **Keyboard navigation** support
-- **Screen reader** friendly interface
-- **Adjustable** window sizes
-
-## 🔒 **Data Security and Integrity**
-
-### **Data Validation**
-- **Input validation** for all user inputs
-- **File integrity** checks
-- **Data type** verification
-- **Schema compliance** validation
-
-### **Safe Operations**
-- **File backup** before processing
-- **Atomic operations** for data safety
-- **Error recovery** mechanisms
-- **Data preservation** during conversion
-
-## 🚀 **Quick Start**
-
-### **Prerequisites**
-1. **XQuartz**: Required for GUI on macOS
-   - Download from: https://www.xquartz.org/
-   - Or check if installed: `ls /Applications/Utilities/XQuartz.app`
-
-2. **Docker**: Make sure Docker Desktop is running
-
-### **Running the GUI**
-1. **Simple method** (recommended):
-   ```bash
-   ./run_gui.bash
-   ```
-
-2. **Test X11 forwarding first** (if you encounter issues):
-   ```bash
-   ./test_x11.bash
-   ```
-
-3. **Alternative method** (if the simple method fails):
-   ```bash
-   # Install socat first
-   brew install socat
-   # Then run
-   ./run_gui_socat.bash
-   ```
-
-### **Command-Line Usage**
-You can run Redline in different modes using the `--task` argument:
-
-- `gui` — Launches the graphical user interface (default)
-- `load` — Loads data files into the DuckDB database
-- `convert` — Converts data files between supported formats
-- `preprocess` — Preprocesses data for machine learning or reinforcement learning
-
-**Examples:**
-```sh
-python3 -m data_module --task=gui
-python3 -m data_module --task=load
-python3 -m data_module --task=convert
-python3 -m data_module --task=preprocess
-```
-
-## 🔧 **Installation**
-
-### **Dependencies**
 ```bash
-pip install pandas numpy duckdb pyarrow polars tensorflow tkinter
+python3 data_module.py --task=gui
+python3 data_module.py --task=load
+python3 data_module.py --task=convert
+python3 data_module.py --task=preprocess
 ```
 
-### **Optional Dependencies**
+Do **not** use `python3 -m data_module` — that fails because `data_module` is not an importable package module entry.
+
+## Quick start
+
+### Local (GUI)
+
 ```bash
-pip install yfinance tiingo psutil
+# Core scientific stack (TensorFlow optional; needed for keras/.h5 and some adapters)
+pip install pandas numpy duckdb pyarrow polars sqlalchemy scikit-learn
+# Optional: tensorflow, psutil, tkinter (system package python3-tk)
+
+python3 data_module.py --task=gui
+# or
+python3 main.py
 ```
 
-## 📖 **Documentation**
+### Docker (as packaged)
 
-- **GUI_TROUBLESHOOTING.md** - Troubleshooting guide for GUI issues
-- **PERFORMANCE_IMPROVEMENTS.md** - Performance optimization details
-- **REDLINE_SOFTWARE_DESIGN.md** - Software architecture and design
+```bash
+# Image installs pandas, numpy, sqlalchemy, duckdb, pyarrow, polars, tensorflow, scikit-learn
+# Default CMD: python3 main_refactored.py
+./run_gui.bash          # macOS XQuartz + Docker helper
+./run_cli_arm.bash      # ARM CLI / Stooq import helper
+```
 
-## 🤝 **Contributing**
+Config defaults live in `data_config.ini` (`db_path`, `csv_dir`, `json_dir`, `parquet_dir`).
 
-REDLINE is designed with a modular architecture that makes it easy to extend:
-- Add new file format support
-- Implement new data sources
-- Enhance preprocessing capabilities
-- Improve performance features
+### Stooq CLI sample
 
-## 📄 **License**
+```bash
+mkdir -p data/stooq_import
+# place Stooq *.txt files there
+python3 main_cli.py
+```
 
-This project is designed for financial data processing and machine learning workflows.
+## Notable GUI capabilities (code-backed)
 
----
+Present in `data_module_shared.StockAnalyzerGUI` / related modules:
 
-This comprehensive feature set makes REDLINE a powerful tool for financial data processing, conversion, and analysis, suitable for both individual users and machine learning workflows.
+- Window sized to **1200×800**; Data Loader + Data View notebook tabs
+- Multi-file browse, Select All / Deselect All, format auto-detect from extension
+- Input/output format comboboxes, date range filter, ticker record balancing
+- Background worker threads with progress updates
+- Paginated TreeView (page sizes include 50–1000), ticker prev/next, search
+- Virtual scrolling (`VirtualScrollingTreeview` + `DataSource`)
+- Advanced filter / SQL-like query builder (`AdvancedQueryBuilder`)
+- Export current page or all, remove files, statistics popups, clipboard copy
+- Shortcuts such as Ctrl+F (search), Ctrl+A / Ctrl+C on the tree, F5 refresh
+- Logging to `redline.log`; optional `psutil` memory readout and `gc.collect`
+
+## Project layout (high level)
+
+| Path | Purpose |
+|------|---------|
+| `data_module.py` | Monolithic loader + GUI + `--task` CLI |
+| `data_module_shared.py` | Larger shared GUI / loader evolution |
+| `data_loader.py`, `data_sources.py`, `gui_*.py`, `lazy_loader.py` | Refactored modules used by `main_refactored.py` |
+| `main_cli.py` | Stooq TXT CLI smoke processor |
+| `Dockerfile`, `run_*.bash` | Container and host runners |
+| `docs/` | GitHub Pages product site |
+
+## Documentation in-repo
+
+- `GUI_TROUBLESHOOTING.md` — GUI / X11 notes
+- `PERFORMANCE_IMPROVEMENTS.md` — performance notes
+- `REDLINE_SOFTWARE_DESIGN.md` — design notes
+
+## License
+
+Apache License 2.0. Copyright 2026 Bret Kuhne, Coficube LLC. See [LICENSE](LICENSE).
